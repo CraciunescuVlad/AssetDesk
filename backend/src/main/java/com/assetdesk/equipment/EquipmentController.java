@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.assetdesk.audit.AuditLogDto;
 
 import java.util.List;
 
@@ -34,6 +35,11 @@ public class EquipmentController {
     @GetMapping("/{id}")
     public EquipmentDto getById(@PathVariable Long id) {
         return equipmentService.findById(id);
+    }
+
+@GetMapping("/{id}/history")
+    public List<AuditLogDto> getHistory(@PathVariable Long id) {
+        return equipmentService.getHistory(id);
     }
 
     @PostMapping

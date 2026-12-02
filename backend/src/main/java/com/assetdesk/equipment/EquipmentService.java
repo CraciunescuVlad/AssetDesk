@@ -9,6 +9,10 @@ import com.assetdesk.common.NotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.assetdesk.audit.AuditAction;
+import com.assetdesk.audit.AuditLogDto;
+import com.assetdesk.audit.AuditService;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,12 +24,15 @@ public class EquipmentService {
             List.of(AssignmentStatus.PENDING, AssignmentStatus.CONFIRMED);
 
     private final EquipmentRepository equipmentRepository;
-    private final AssignmentRepository assignmentRepository;
+        private final AssignmentRepository assignmentRepository;
+        private final AuditService auditService;
 
-    public EquipmentService(EquipmentRepository equipmentRepository, AssignmentRepository assignmentRepository) {
-        this.equipmentRepository = equipmentRepository;
-        this.assignmentRepository = assignmentRepository;
-    }
+        public EquipmentService(EquipmentRepository equipmentRepository, AssignmentRepository assignmentRepository,
+                                AuditService auditService) {
+            this.equipmentRepository = equipmentRepository;
+            this.assignmentRepository = assignmentRepository;
+            this.auditService = auditService;
+        }
 
     @Transactional(readOnly = true)
     public List<EquipmentDto> findAll(EquipmentStatus status, EquipmentType type, String search) {
@@ -64,7 +71,10 @@ public class EquipmentService {
         copyFields(request, equipment);
         equipment.setStatus(EquipmentStatus.AVAILABLE);
 
-        return toDto(equipmentRepository.save(equipment));
+        Equipment saved = equipmentRepository.save(equipment);
+                auditService.record(saved, AuditAction.CREATED, null, saved.getStatus(), "Echipament adăugat în registru.");
+
+                return toDto(saved);
     }
 
     @Transactional
@@ -83,8 +93,17 @@ public class EquipmentService {
         copyFields(request, equipment);
         equipmentRepository.flush();
 
+auditService.record(equipment, AuditAction.UPDATED, equipment.getStatus(), equipment.getStatus(),
+                "Datele echipamentului au fost modificate.");
+
         return toDto(equipment);
     }
+
+    @Transactional(readOnly = true)
+        public List<AuditLogDto> getHistory(Long id) {
+            getEquipment(id);
+            return auditService.findHistory(id);
+        }
 
     public Equipment getEquipment(Long id) {
         return equipmentRepository.findById(id)
