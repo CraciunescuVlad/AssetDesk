@@ -23,4 +23,5 @@ yarn-error.log*
 
 mysql-data/
 
-claude/context.md
+claude/
+.claude/
